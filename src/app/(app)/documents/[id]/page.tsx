@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Alert, Amount, PageHeader, StatusBadge, TypeBadge } from "@/components/ui";
 import { dateOnly, dateTime, DOC_TYPE_LABEL, type DocumentRow } from "@/lib/format";
 import { ReviewForm } from "./review-form";
+import { ApprovalPanel } from "./approval-panel";
+import { AuditTimeline, type Actor, type AuditEntry } from "@/components/audit";
+import { canApproveStage, STAGE_LABEL } from "@/lib/roles";
 
 export default async function DocumentPage({ params, searchParams }: PageProps<"/documents/[id]">) {
   const profile = await requireRole();
@@ -17,14 +20,23 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   if (!data) notFound();
   const doc = data as DocumentRow;
 
-  const [{ data: uploader }, { data: signed }] = await Promise.all([
+  const [{ data: uploader }, { data: signed }, { data: audit }, { data: approvals }, { data: people }] = await Promise.all([
     supabase.from("profiles").select("full_name, email").eq("id", doc.uploaded_by).single(),
     supabase.storage.from("documents").createSignedUrl((data as { file_path: string }).file_path, 60 * 10),
+    supabase.from("audit_log").select("*").eq("document_id", id).order("created_at", { ascending: true }),
+    supabase.from("approvals").select("stage, approver_id, decision, comment, created_at").eq("document_id", id).eq("cycle", doc.cycle),
+    supabase.from("profiles").select("id, full_name, email, role"),
   ]);
+  const actors = new Map(((people ?? []) as Actor[]).map((p) => [p.id, p]));
 
   const isOwner = doc.uploaded_by === profile.id;
   const editable = isOwner && (doc.status === "draft" || doc.status === "rejected");
   const warning = typeof sp.warning === "string" ? sp.warning : null;
+
+  const cycleApprovals = (approvals ?? []) as { stage: number; approver_id: string; decision: string; created_at: string }[];
+  const alreadyActed = cycleApprovals.some((a) => a.approver_id === profile.id);
+  const canAct = doc.status === "pending" && canApproveStage(profile.role, doc.current_stage) && !alreadyActed;
+  const blockedBySoD = doc.status === "pending" && canApproveStage(profile.role, doc.current_stage) && alreadyActed;
 
   return (
     <>
@@ -48,8 +60,19 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         )}
       </div>
 
+      <StageTracker doc={doc} approvals={cycleApprovals} actors={actors} />
+
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-2">
+          {canAct && (
+            <ApprovalPanel docId={doc.id} stageLabel={STAGE_LABEL[doc.current_stage]} isFinal={doc.current_stage === 3} />
+          )}
+          {blockedBySoD && (
+            <Alert kind="info">
+              Separation of duties: you already approved an earlier stage of this document, so someone else must approve{" "}
+              {STAGE_LABEL[doc.current_stage]}.
+            </Alert>
+          )}
           {editable ? (
             <ReviewForm doc={doc} />
           ) : (
@@ -73,8 +96,15 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               {doc.status === "draft" && !isOwner && (
                 <p className="mt-4 text-sm text-gray-500">This draft has not been submitted by its uploader yet.</p>
               )}
+              {doc.status === "rejected" && doc.rejection_reason && (
+                <div className="mt-4"><Alert kind="error"><strong>Rejected:</strong> {doc.rejection_reason}</Alert></div>
+              )}
             </section>
           )}
+          <section className="card">
+            <h2 className="mb-4 font-semibold">Audit trail</h2>
+            <AuditTimeline entries={(audit ?? []) as AuditEntry[]} actors={actors} />
+          </section>
         </div>
 
         <section className="card lg:col-span-3">
@@ -104,6 +134,47 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         <Link href="/documents" className="text-sm text-brand-600 hover:underline">← All documents</Link>
       </div>
     </>
+  );
+}
+
+function StageTracker({
+  doc,
+  approvals,
+  actors,
+}: {
+  doc: DocumentRow;
+  approvals: { stage: number; approver_id: string; decision: string; created_at: string }[];
+  actors: Map<string, Actor>;
+}) {
+  if (doc.status === "draft") return null;
+  return (
+    <ol className="mb-6 grid gap-3 sm:grid-cols-3">
+      {([1, 2, 3] as const).map((stage) => {
+        const a = approvals.find((x) => x.stage === stage);
+        const actor = a ? actors.get(a.approver_id) : undefined;
+        let state: "done" | "rejected" | "current" | "waiting" = "waiting";
+        if (a?.decision === "approved") state = "done";
+        else if (a?.decision === "rejected") state = "rejected";
+        else if (doc.status === "pending" && doc.current_stage === stage) state = "current";
+        const style = {
+          done: "border-emerald-300 bg-emerald-50",
+          rejected: "border-red-300 bg-red-50",
+          current: "border-amber-300 bg-amber-50",
+          waiting: "border-gray-200 bg-white",
+        }[state];
+        return (
+          <li key={stage} className={`rounded-lg border p-3 text-sm ${style}`}>
+            <div className="font-medium">{STAGE_LABEL[stage]}</div>
+            <div className="text-xs text-gray-600">
+              {state === "done" && `Approved by ${actor?.full_name || actor?.email} · ${dateTime(a!.created_at)}`}
+              {state === "rejected" && `Rejected by ${actor?.full_name || actor?.email} · ${dateTime(a!.created_at)}`}
+              {state === "current" && "Waiting for approval"}
+              {state === "waiting" && "Not reached yet"}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

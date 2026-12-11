@@ -110,3 +110,59 @@ export async function deleteDraft(id: string): Promise<ActionResult> {
     return fail(e);
   }
 }
+
+// ---------------------------------------------------------------- workflow
+// The database functions enforce stage roles and separation of duties;
+// the role check here just fails fast with a clear message.
+
+const APPROVERS = ["admin", "reviewer", "manager", "finance"] as const;
+
+export async function approveDocument(id: string, comment: string): Promise<ActionResult> {
+  try {
+    await assertRole([...APPROVERS]);
+    if (!z.string().uuid().safeParse(id).success) throw new Error("Invalid id");
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("approve_document", {
+      p_doc: id,
+      p_comment: comment.slice(0, 1000),
+    });
+    if (error) throw new Error(error.message);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function rejectDocument(id: string, reason: string): Promise<ActionResult> {
+  try {
+    await assertRole([...APPROVERS]);
+    if (!z.string().uuid().safeParse(id).success) throw new Error("Invalid id");
+    if (reason.trim().length < 3) throw new Error("A rejection reason is required");
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("reject_document", {
+      p_doc: id,
+      p_reason: reason.slice(0, 1000),
+    });
+    if (error) throw new Error(error.message);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function markNotificationsRead(ids?: number[]): Promise<ActionResult> {
+  try {
+    const profile = await assertRole();
+    const supabase = await createClient();
+    let q = supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", profile.id).is("read_at", null);
+    if (ids?.length) q = q.in("id", ids);
+    const { error } = await q;
+    if (error) throw new Error(error.message);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
