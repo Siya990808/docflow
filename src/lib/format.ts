@@ -50,7 +50,7 @@ export function dateTime(value: string | null | undefined) {
 }
 
 export function statusLabel(status: DocStatus, stage: number) {
-  if (status === "pending") return `Pending · stage ${stage}/3`;
+  if (status === "pending" && stage > 0) return `Pending · stage ${stage}/3`;
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
