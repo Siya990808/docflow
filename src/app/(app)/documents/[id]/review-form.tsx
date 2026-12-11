@@ -20,11 +20,8 @@ export function ReviewForm({ doc }: { doc: DocumentRow }) {
 
   // Live duplicate check on the (normalised) invoice number.
   useEffect(() => {
-    if (!number.trim()) {
-      setDups([]);
-      return;
-    }
     const t = setTimeout(() => {
+      if (!number.trim()) return setDups([]);
       checkInvoiceNumber(number, docType, doc.id).then(setDups).catch(() => setDups([]));
     }, 400);
     return () => clearTimeout(t);
