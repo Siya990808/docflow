@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { describeFilters, filtersToQuery, getReportData, parseFilters } from "@/lib/reports";
 import { Amount, PageHeader, Stat, StatusBadge, TypeBadge } from "@/components/ui";
-import { dateOnly } from "@/lib/format";
+import { dateOnly, TIME_ZONE } from "@/lib/format";
 import { STAGE_LABEL } from "@/lib/roles";
 import { InsightsPanel } from "./insights-panel";
 
@@ -116,7 +116,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
             <tbody>
               {data.monthly.map((m) => (
                 <tr key={m.month}>
-                  <td>{new Date(`${m.month}-01`).toLocaleDateString("en-ZA", { month: "long", year: "numeric" })}</td>
+                  <td>{new Date(`${m.month}-01`).toLocaleDateString("en-ZA", { month: "long", year: "numeric", timeZone: TIME_ZONE })}</td>
                   <td className="text-right">{m.count}</td>
                   <td className="text-right"><Amount value={m.credits} /></td>
                   <td className="text-right"><Amount value={m.vat} /></td>

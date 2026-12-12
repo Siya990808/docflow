@@ -37,15 +37,18 @@ export function money(value: number | string | null | undefined, currency = "ZAR
   }
 }
 
+/** All dates are shown in South African time, whatever timezone the server runs in (Vercel uses UTC). */
+export const TIME_ZONE = "Africa/Johannesburg";
+
 export function dateOnly(value: string | null | undefined) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("en-ZA", { year: "numeric", month: "short", day: "2-digit" });
+  return new Date(value).toLocaleDateString("en-ZA", { year: "numeric", month: "short", day: "2-digit", timeZone: TIME_ZONE });
 }
 
 export function dateTime(value: string | null | undefined) {
   if (!value) return "—";
   return new Date(value).toLocaleString("en-ZA", {
-    year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit",
+    year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE,
   });
 }
 

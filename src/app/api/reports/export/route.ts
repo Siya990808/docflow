@@ -4,6 +4,7 @@ import { autoTable } from "jspdf-autotable";
 import { NextResponse } from "next/server";
 import { assertRole, HttpError } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { TIME_ZONE } from "@/lib/format";
 import { describeFilters, getReportData, parseFilters, type ReportData } from "@/lib/reports";
 import { STAGE_LABEL } from "@/lib/roles";
 
@@ -70,7 +71,7 @@ async function buildExcel(data: ReportData, subtitle: string) {
   const summary = wb.addWorksheet("Summary");
   summary.addRow(["DocFlow report"]).font = { bold: true, size: 14 };
   summary.addRow([subtitle]);
-  summary.addRow([`Generated ${new Date().toLocaleString("en-ZA")}`]);
+  summary.addRow([`Generated ${new Date().toLocaleString("en-ZA", { timeZone: TIME_ZONE })}`]);
   summary.addRow([]);
   const lines: [string, number][] = [
     ["Documents", s.documents],
@@ -136,7 +137,7 @@ function buildPdf(data: ReportData, subtitle: string) {
   y += 18;
   doc.setFontSize(9).setTextColor(90).text(subtitle, 40, y, { maxWidth: 760 });
   y += 12;
-  doc.text(`Generated ${new Date().toLocaleString("en-ZA")} · amounts in ZAR · credit notes shown as negative`, 40, y);
+  doc.text(`Generated ${new Date().toLocaleString("en-ZA", { timeZone: TIME_ZONE })} · amounts in ZAR · credit notes shown as negative`, 40, y);
   y += 16;
 
   const s = data.summary;
