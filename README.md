@@ -31,7 +31,7 @@ One account per role, plus a second Finance account. **Passwords are supplied se
 | Document | State | Shows |
 |---|---|---|
 | Invoice **GX-5520** (Globex Cloud Services) | Approved | AI-extracted fields, all 3 approvals with comments, full audit trail |
-| Credit note **CN-0007** (Acme Office Supplies) | Pending at Approval 1 | Negative amounts, plus a rejection with a reason, the uploader's correction and the resubmission in the audit trail |
+| Credit note **CN-0007** (Acme Office Supplies) | Approved | Negative amounts, a rejection with a reason, the uploader’s correction and resubmission, then all 3 approvals (the final one by the second Finance user) |
 
 Fictional sample files for further testing (invoices, a duplicate number, a credit note, a quotation, a `.txt` file) are in [`samples/`](samples/). See [Trying it end to end](#trying-it-end-to-end).
 

@@ -56,6 +56,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 
       <div className="mb-4 space-y-2">
         {sp.done === "approved" && <Alert kind="success">Approved. The next approver has been notified.</Alert>}
+        {sp.done === "final" && <Alert kind="success">Fully approved. The uploader has been notified.</Alert>}
         {sp.done === "rejected" && <Alert kind="success">Rejected. The uploader has been notified with your reason.</Alert>}
         {justSubmitted &&<Alert kind="success">Submitted for approval. The stage 1 approvers have been notified.</Alert>}
         {warning && <Alert kind="warning">{warning}</Alert>}
