@@ -19,6 +19,9 @@ const USERS = [
   { role: "reviewer", full_name: "Riley Reviewer" },
   { role: "manager", full_name: "Morgan Manager" },
   { role: "finance", full_name: "Frankie Finance" },
+  // A second Finance user, so a document uploaded by Finance can still get its
+  // final approval without breaking separation of duties.
+  { role: "finance", full_name: "Farah Finance", login: "finance2" },
   { role: "viewer", full_name: "Vic Viewer" },
 ];
 
@@ -29,7 +32,7 @@ const { data: existing } = await admin.auth.admin.listUsers({ perPage: 1000 });
 const lines = ["# DocFlow test logins (git-ignored — do not commit)", "", "| Role | Email | Password |", "|---|---|---|"];
 
 for (const u of USERS) {
-  const email = `${u.role}@${domain}`;
+  const email = `${u.login ?? u.role}@${domain}`;
   const pw = password();
   const found = existing?.users.find((x) => x.email === email);
   let id = found?.id;

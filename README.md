@@ -13,7 +13,7 @@ A secure, web-based document management system. Users upload invoices and credit
 
 ### Test logins
 
-One account per role. **Passwords are supplied separately with the submission.** They are not stored in this repository, because it is public and the accounts work on the live site.
+One account per role, plus a second Finance account. **Passwords are supplied separately with the submission.** They are not stored in this repository, because it is public and the accounts work on the live site.
 
 | Role | Email | Can do |
 |---|---|---|
@@ -21,6 +21,7 @@ One account per role. **Passwords are supplied separately with the submission.**
 | Reviewer | `reviewer@docflow.test` | Upload; approve or reject at **Approval 1** |
 | Manager | `manager@docflow.test` | Upload; approve or reject at **Approval 2** |
 | Finance | `finance@docflow.test` | Upload; final approve or reject at **Approval 3** |
+| Finance (2nd) | `finance2@docflow.test` | Same as Finance. Use it for the final approval of a document that `finance@` uploaded. |
 | Viewer | `viewer@docflow.test` | Read-only: documents, reports and exports |
 
 > **Tip:** an uploader can never approve their own document, and nobody can approve two stages of the same document. To walk a document through all three stages, upload it as **admin**, then approve as **reviewer** → **manager** → **finance**.
@@ -162,7 +163,7 @@ Run the SQL files in `supabase/migrations/` in order (Supabase SQL editor, or `s
 ```bash
 node --env-file=.env.local scripts/seed-users.mjs
 ```
-This creates `admin@`, `reviewer@`, `manager@`, `finance@` and `viewer@docflow.test` with random passwords, written to `test-logins.local.md` (git-ignored).
+This creates `admin@`, `reviewer@`, `manager@`, `finance@`, `finance2@` and `viewer@docflow.test` with random passwords, written to `test-logins.local.md` (git-ignored).
 
 ### 5. Run
 ```bash
