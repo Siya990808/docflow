@@ -35,8 +35,11 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 
   const cycleApprovals = (approvals ?? []) as { stage: number; approver_id: string; decision: string; created_at: string }[];
   const alreadyActed = cycleApprovals.some((a) => a.approver_id === profile.id);
-  const canAct = doc.status === "pending" && canApproveStage(profile.role, doc.current_stage) && !alreadyActed;
-  const blockedBySoD = doc.status === "pending" && canApproveStage(profile.role, doc.current_stage) && alreadyActed;
+  const justSubmitted = sp.submitted === "1" && doc.status === "pending";
+  // Separation of duties: nobody approves their own upload, and nobody approves two stages.
+  const roleFits = doc.status === "pending" && canApproveStage(profile.role, doc.current_stage);
+  const canAct = roleFits && !alreadyActed && !isOwner;
+  const blockedBySoD = roleFits && (alreadyActed || isOwner);
 
   return (
     <>
@@ -52,6 +55,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       />
 
       <div className="mb-4 space-y-2">
+        {justSubmitted && <Alert kind="success">Submitted for approval. The stage 1 approvers have been notified.</Alert>}
         {warning && <Alert kind="warning">{warning}</Alert>}
         {doc.possible_duplicate && (
           <Alert kind="warning">
@@ -69,8 +73,9 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           )}
           {blockedBySoD && (
             <Alert kind="info">
-              Separation of duties: you already approved an earlier stage of this document, so someone else must approve{" "}
-              {STAGE_LABEL[doc.current_stage]}.
+              Separation of duties:{" "}
+              {isOwner ? "you uploaded this document" : "you already approved an earlier stage of this document"}, so
+              someone else must approve {STAGE_LABEL[doc.current_stage]}.
             </Alert>
           )}
           {editable ? (

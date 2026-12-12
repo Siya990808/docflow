@@ -38,9 +38,15 @@ export function ReviewForm({ doc }: { doc: DocumentRow }) {
     start(async () => {
       const res = kind === "save" ? await saveFields(fd) : await saveAndSubmit(fd);
       if (res.error) setError(res.error);
-      else {
-        setNotice(kind === "save" ? "Saved." : res.warning ?? "Submitted for approval.");
+      else if (kind === "save") {
+        setNotice("Saved.");
         router.refresh();
+      } else {
+        // Navigate (not just refresh) so the page re-renders as a pending document
+        // instead of keeping the now-stale draft form on screen.
+        const q = new URLSearchParams({ submitted: "1" });
+        if (res.warning) q.set("warning", res.warning);
+        router.replace(`/documents/${doc.id}?${q}`);
       }
     });
   }

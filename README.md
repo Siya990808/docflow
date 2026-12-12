@@ -15,7 +15,7 @@ A secure, web-based document management system. Users upload invoices and credit
 | **Uploads** | Dedicated upload page (drag & drop). PDF, PNG, JPEG or WebP only, max 10 MB. The limit is enforced by the storage bucket, and the server re-checks the real file type from its magic bytes. Non-invoice documents (quotes, statements, etc.) are rejected by AI classification. Viewers cannot upload. |
 | **AI extraction** | Google Gemini reads the document and extracts vendor, date, total, VAT, invoice number and currency. The uploader reviews and corrects every field (with the AI's original reading shown) before submitting. |
 | **Credit notes** | Stored as negative amounts (enforced by a database trigger), so they reduce every total and report. |
-| **Workflow** | Exactly 3 stages: Reviewer → Manager → Finance/Admin. Rejection requires a reason and returns the document to the uploader, who can correct and resubmit (it restarts at stage 1). Separation of duties: the same user cannot approve more than one stage of the same document. Status: Pending / Approved / Rejected (plus Draft before submission). |
+| **Workflow** | Exactly 3 stages: Reviewer → Manager → Finance/Admin. Rejection requires a reason and returns the document to the uploader, who can correct and resubmit (it restarts at stage 1). Separation of duties: the uploader cannot approve their own document, and the same user cannot approve more than one stage of it. Status: Pending / Approved / Rejected (plus Draft before submission). |
 | **Duplicate check** | Invoice numbers are normalised (case, spaces, dashes and punctuation ignored), so `INV-1001` = `inv 1001`, and a duplicate blocks submission. Identical files are rejected by SHA-256 hash. Vendor + amount is a secondary check that flags "possible duplicate" for approvers. |
 | **Reports** | Spend summary (by month), vendor analysis, approval status (incl. pending per stage), Tax/VAT report. Filters: date range, vendor, status, type, amount range. Export to **PDF** and **Excel**. |
 | **AI insights** | The server first calculates facts: month-over-month change, vendor concentration, outlier amounts, VAT not at 15%, possible duplicates and approval backlog. Gemini turns *only those facts* into trends, anomalies, spending insights and recommendations, so it cannot invent figures. It falls back to the rule-based analysis if the AI is unavailable. |
@@ -33,7 +33,7 @@ A secure, web-based document management system. Users upload invoices and credit
 | Approval 3 (final) | ✓ | – | – | ✓ | – |
 | Users & roles, global audit trail | ✓ | – | – | – | – |
 
-Admin may act at any stage, but separation of duties still allows only one stage per document per submission.
+Admin may act at any stage, but separation of duties still applies: never on a document they uploaded, and only one stage per document per submission.
 
 ---
 
@@ -131,10 +131,10 @@ Import the GitHub repo in Vercel, add the four environment variables above (Prod
 
 `node scripts/make-samples.mjs` generates fictional test files in `samples/`:
 
-1. As **reviewer**: upload `invoice-acme-INV-1001.pdf`, check the extracted fields, submit.
+1. As **admin**: upload `invoice-acme-INV-1001.pdf`, check the extracted fields, submit.
 2. Upload `duplicate-number-inv-1001.pdf`. The number `inv 1001` is detected as a duplicate of `INV-1001`.
 3. Upload `quotation-not-an-invoice.pdf` (rejected as not an invoice) and `not-allowed.txt` (rejected file type).
 4. Upload `credit-note-acme-CN-0007.pdf`. It is stored and reported as a negative amount.
-5. Approve as **reviewer** → **manager** → **finance**. Try approving two stages with the same user (blocked), or rejecting without a reason (blocked).
+5. Approve as **reviewer** → **manager** → **finance**. Try approving two stages with the same user, approving your own upload, or rejecting without a reason (all blocked).
 6. Open **Reports**: filter, export PDF/Excel, and click **Generate insights**. The large Globex invoice and the 14% VAT invoice appear as anomalies.
 7. As **viewer**: you can view and export, but there is no upload or approval access, and the server refuses direct calls too.

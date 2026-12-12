@@ -22,7 +22,10 @@ export default async function ApprovalsPage() {
 
   // Hide documents this user already approved in the current cycle (separation of duties).
   const acted = new Set((mine ?? []).map((a) => `${a.document_id}:${a.cycle}`));
-  const rows = ((docs ?? []) as DocumentRow[]).filter((d) => !acted.has(`${d.id}:${d.cycle}`));
+  // Hide what this user may not approve: their own uploads, and stages of a cycle they already approved.
+  const rows = ((docs ?? []) as DocumentRow[]).filter(
+    (d) => d.uploaded_by !== profile.id && !acted.has(`${d.id}:${d.cycle}`),
+  );
   const blocked = ((docs ?? []) as DocumentRow[]).length - rows.length;
 
   return (
