@@ -2,7 +2,7 @@
 
 A secure, web-based document management system. Users upload invoices and credit notes, AI extracts the key fields, and each document goes through a 3-step approval workflow with duplicate detection, a full audit trail, notifications, reports with PDF/Excel export, and AI-driven insights.
 
-- **Live site:** _add your Vercel URL here_
+- **Live site:** https://docflow-lime-three.vercel.app
 - **Test logins:** one per role (Admin, Reviewer, Manager, Finance, Viewer), supplied separately with the submission. They are not stored in this repository.
 
 ---
