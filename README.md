@@ -2,8 +2,53 @@
 
 A secure, web-based document management system. Users upload invoices and credit notes, AI extracts the key fields, and each document goes through a 3-step approval workflow with duplicate detection, a full audit trail, notifications, reports with PDF/Excel export, and AI-driven insights.
 
-- **Live site:** https://docflow-lime-three.vercel.app
-- **Test logins:** one per role (Admin, Reviewer, Manager, Finance, Viewer), supplied separately with the submission. They are not stored in this repository.
+## Submission
+
+| | |
+|---|---|
+| **Live site** | https://docflow-lime-three.vercel.app |
+| **Repository** | https://github.com/Siya990808/docflow (public, full commit history) |
+| **Project zip** | GitHub → **Code** → **Download ZIP**, or https://github.com/Siya990808/docflow/archive/refs/heads/main.zip |
+| **Stack** | Next.js 16 · Supabase (Postgres, Auth, Storage) · Google Gemini · Vercel |
+
+### Test logins
+
+One account per role. **Passwords are supplied separately with the submission.** They are not stored in this repository, because it is public and the accounts work on the live site.
+
+| Role | Email | Can do |
+|---|---|---|
+| Admin | `admin@docflow.test` | Everything, including users & roles and the global audit trail |
+| Reviewer | `reviewer@docflow.test` | Upload; approve or reject at **Approval 1** |
+| Manager | `manager@docflow.test` | Upload; approve or reject at **Approval 2** |
+| Finance | `finance@docflow.test` | Upload; final approve or reject at **Approval 3** |
+| Viewer | `viewer@docflow.test` | Read-only: documents, reports and exports |
+
+> **Tip:** an uploader can never approve their own document, and nobody can approve two stages of the same document. To walk a document through all three stages, upload it as **admin**, then approve as **reviewer** → **manager** → **finance**.
+
+### Demo data already on the live site
+
+| Document | State | Shows |
+|---|---|---|
+| Invoice **GX-5520** (Globex Cloud Services) | Approved | AI-extracted fields, all 3 approvals with comments, full audit trail |
+| Credit note **CN-0007** (Acme Office Supplies) | Pending at Approval 1 | Negative amounts, plus a rejection with a reason, the uploader's correction and the resubmission in the audit trail |
+
+Fictional sample files for further testing (invoices, a duplicate number, a credit note, a quotation, a `.txt` file) are in [`samples/`](samples/). See [Trying it end to end](#trying-it-end-to-end).
+
+### Requirements checklist
+
+| Requirement | Where |
+|---|---|
+| Login + 5 roles, enforced on the server | `src/lib/auth.ts`, RLS and workflow functions in `supabase/migrations/` |
+| Upload page: only invoices/credit notes, file type and size checks | `/upload`, `src/app/api/upload/route.ts`, `src/lib/files.ts` |
+| AI extraction (vendor, date, amount, VAT, number), reviewed before submit | `src/lib/gemini.ts`, document review form |
+| Credit notes negative in all reports | DB trigger `normalise_amount_sign`, `src/lib/reports.ts` |
+| 3-stage approval, reasons on rejection, resubmission, separation of duties | `approve_document` / `reject_document` / `submit_document` |
+| Duplicate detection: normalised number, same file, vendor + amount | `find_duplicates`, SHA-256 check in the upload route |
+| Reports with filters, PDF and Excel export | `/reports`, `src/app/api/reports/export/` |
+| AI insights (trends, anomalies, spending) | `/reports` → **Generate insights**, `src/lib/insights.ts` |
+| Audit trail | Each document page, plus `/audit` (admin) |
+| Notifications to the next approver | `/notifications` (in-app, unread badge in the header) |
+| No secrets in the site or the repo | Keys are server-only environment variables; only `.env.example` (placeholders) is committed |
 
 ---
 
