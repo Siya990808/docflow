@@ -30,7 +30,9 @@ export function ApprovalPanel({
       if (res.error) setError(res.error);
       else {
         setComment("");
-        router.refresh();
+        // Navigate to a fresh URL so the page re-renders with the new stage
+        // (a plain refresh left the old approval panel on screen in production).
+        router.replace(`/documents/${docId}?done=${kind === "approve" ? "approved" : "rejected"}`);
       }
     });
   }
