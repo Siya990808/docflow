@@ -8,12 +8,38 @@ export function geminiConfigured() {
 
 type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
 
+// Google retires model versions over time (e.g. gemini-2.5-flash is no longer
+// served to new keys). GEMINI_MODEL wins if set; otherwise try current stable
+// Flash models in order, moving on only when a model is reported missing.
+const DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"];
+
+function modelCandidates() {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  return [...new Set([configured, ...DEFAULT_MODELS].filter(Boolean) as string[])];
+}
+
 /** Calls Gemini with a JSON response schema. The API key never leaves the server. */
 export async function generateJson<T>(parts: Part[], responseSchema: object, timeoutMs = 50_000): Promise<T> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not configured");
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
+  let lastError: Error | null = null;
+  for (const model of modelCandidates()) {
+    try {
+      return await callModel<T>(key, model, parts, responseSchema, timeoutMs);
+    } catch (e) {
+      lastError = e as Error;
+      // Only fall through to the next model when this one doesn't exist / isn't available.
+      if (!(e instanceof ModelUnavailableError)) throw e;
+      console.warn(`Gemini model ${model} unavailable, trying next`);
+    }
+  }
+  throw lastError ?? new Error("No Gemini model available");
+}
+
+class ModelUnavailableError extends Error {}
+
+async function callModel<T>(key: string, model: string, parts: Part[], responseSchema: object, timeoutMs: number): Promise<T> {
   const res = await fetch(`${API_BASE}/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -30,7 +56,9 @@ export async function generateJson<T>(parts: Part[], responseSchema: object, tim
 
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`Gemini request failed (${res.status}): ${body.slice(0, 300)}`);
+    const msg = `Gemini ${model} request failed (${res.status}): ${body.slice(0, 300)}`;
+    if (res.status === 404) throw new ModelUnavailableError(msg);
+    throw new Error(msg);
   }
   const json = await res.json();
   const text: string | undefined = json?.candidates?.[0]?.content?.parts

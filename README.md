@@ -41,7 +41,7 @@ Admin may act at any stage, but separation of duties still allows only one stage
 
 - **Next.js 16** (App Router, TypeScript, Server Components, Server Actions, Route Handlers)
 - **Supabase**: Postgres, Auth, private Storage, Row Level Security
-- **Google Gemini API** (`gemini-2.5-flash` by default) for extraction and insights, called only from the server
+- **Google Gemini API** (current stable Flash model, with automatic fallback if Google retires one) for extraction and insights, called only from the server
 - **Tailwind CSS v4** for the UI
 - **ExcelJS** and **jsPDF + jspdf-autotable** for exports
 - **Zod** for input validation
@@ -108,7 +108,7 @@ cp .env.example .env.local   # then fill in the values
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → API Keys → publishable key | yes (public, RLS-protected) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → API Keys → secret / service_role key | **no** |
 | `GEMINI_API_KEY` | https://aistudio.google.com/apikey | **no** |
-| `GEMINI_MODEL` | optional, default `gemini-2.5-flash` | no |
+| `GEMINI_MODEL` | optional; default tries `gemini-3.5-flash`, then newer Flash models | no |
 
 ### 3. Database
 Run the SQL files in `supabase/migrations/` in order (Supabase SQL editor, or `supabase db push`). They create the tables, RLS policies, storage bucket and workflow functions.
